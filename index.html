@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Merry Christmas!</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;700&family=Pacifico&display=swap" rel="stylesheet">
+    
+    <style>
+        /* CSS: Thiết lập nền đen và toàn màn hình */
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #000000;
+            font-family: 'Quicksand', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        canvas {
+            display: block;
+        }
+
+        .text-container {
+            position: absolute;
+            top: 25%; /* Lời chúc giữ nguyên vị trí cao */
+            left: 50%;
+            transform: translate(-50%); 
+            text-align: center;
+            z-index: 10;
+            pointer-events: none; 
+            white-space: nowrap; 
+        }
+
+        .title {
+            font-family: 'Pacifico', cursive;
+            font-size: 3em; 
+            color: #FFECB3; 
+            text-shadow: 0 0 20px rgba(255, 236, 179, 1), 0 0 40px rgba(255, 200, 0, 0.7); 
+        }
+        
+        .subtitle {
+            font-size: 1.25em;
+            color: #CCCCCC;
+            margin-top: 5px;
+            transition: opacity 0.5s ease-in-out;
+        }
+        
+        .subtitle.hidden {
+            opacity: 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="text-container">
+        <div class="title">Merry Christmas!</div>
+        <div id="subtitleText" class="subtitle"></div>
+    </div>
+    
+    <canvas id="christmasCanvas"></canvas>
+
+    <script>
+        // --- HÀM HỖ TRỢ CHUYỂN ĐỔI MÀU (HSL sang RGB) ---
+        function hslToRgb(h, s, l) {
+            let r, g, b;
+            if (s === 0) {r = g = b = l;} 
+            else {
+                function hue2rgb(p, q, t) {
+                    if (t < 0) t += 1;
+                    if (t > 1) t -= 1;
+                    if (t < 1 / 6) return p + (q - p) * 6 * t;
+                    if (t < 1 / 2) return q;
+                    if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+                    return p;
+                }
+                const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+                const p = 2 * l - q;
+                r = hue2rgb(p, q, h + 1 / 3);
+                g = hue2rgb(p, q, h);
+                b = hue2rgb(p, q, h - 1 / 3);
+            }
+            return `rgb(${Math.round(r * 255)}, ${Math.round(g * 255)}, ${Math.round(b * 255)})`;
+        }
+    
+        const canvas = document.getElementById('christmasCanvas');
+        const ctx = canvas.getContext('2d');
+        let width, height;
+
+        function resizeCanvas() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // --- Cài đặt Lời Chúc Chạy (Giữ nguyên) ---
+        const SUBTITLES = [
+            "Chúc cậu Noel duii dẻee!",
+            "Chúc cậu lun hạnh phúcc",
+            "Chúc cậu lun yêu đờiii",
+            "Giáng sinh an lành nhaaa",
+            "Chúc cậu lúc nào cũng cừiii <br> vì cậu cừi đẹp nhấttt",
+        ];
+        let currentSubtitleIndex = 0;
+        const subtitleElement = document.getElementById('subtitleText');
+
+        function updateSubtitle() {
+            subtitleElement.classList.add('hidden');
+            setTimeout(() => {
+                currentSubtitleIndex = (currentSubtitleIndex + 1) % SUBTITLES.length;
+                subtitleElement.innerHTML = SUBTITLES[currentSubtitleIndex];
+                subtitleElement.classList.remove('hidden');
+            }, 500); 
+        }
+        
+        subtitleElement.innerHTML = SUBTITLES[0]; 
+        setInterval(updateSubtitle, 3000); 
+
+        // --- Cấu hình Tuyết Rơi (Giữ nguyên) ---
+        const SNOW_COUNT = 150;
+        let snowflakes = [];
+        
+        function createSnowflake() {
+            return {
+                x: Math.random() * width, y: Math.random() * height,
+                radius: Math.random() * 2 + 0.5, speed: Math.random() * 0.8 + 0.3,
+                opacity: Math.random() * 0.5 + 0.5
+            };
+        }
+        function drawSnow() {
+            ctx.fillStyle = 'white';
+            ctx.beginPath();
+            snowflakes.forEach(flake => {
+                ctx.globalAlpha = flake.opacity;
+                ctx.moveTo(flake.x, flake.y);
+                ctx.arc(flake.x, flake.y, flake.radius, 0, Math.PI * 2, true);
+            });
+            ctx.fill();
+            ctx.globalAlpha = 1; 
+        }
+        function updateSnow() {
+            for (let i = 0; i < SNOW_COUNT; i++) {
+                let flake = snowflakes[i];
+                flake.y += flake.speed;
+                flake.x += Math.sin(flake.y * 0.01) * 0.1; 
+                if (flake.y > height) {
+                    flake.y = 0;
+                    flake.x = Math.random() * width;
+                }
+            }
+        }
+        for (let i = 0; i < SNOW_COUNT; i++) { snowflakes.push(createSnowflake()); }
+
+
+        // --- Cấu hình Hoạt hình Cây thông 3D Xoắn Ốc ---
+        const totalBuildTime = 6000; 
+        const starAppearTime = 6500; 
+        
+        const treeHeight = 240; 
+        const maxRadius = 115; 
+        const numParticles = 400;
+        const particles = [];
+        
+        for (let i = 0; i < numParticles; i++) {
+            const ratio = i / numParticles; 
+            const y = treeHeight * ratio; 
+            const radius = maxRadius * (1 - ratio);
+            const angle = ratio * Math.PI * 18;
+            
+            particles.push({
+                initialY: y,
+                initialR: radius,
+                angle: angle,
+                size: Math.random() * 2 + 1, 
+            });
+        }
+
+
+        function drawChristmasTree(timeElapsed) {
+            const centerX = width / 2;
+            const baseY = height * 0.85; // ĐÃ CHỈNH: Kéo cây thông lên cao hơn (từ 0.85 -> 0.75)
+            
+            // Tính toán màu sắc động
+            const hue = (timeElapsed * 0.00005) % 1; 
+            const treeColor = hslToRgb(hue, 1, 0.7); 
+            
+            // Tính tiến trình xây dựng cây (0 đến 1)
+            const progress = Math.min(1, timeElapsed / totalBuildTime);
+            
+            // 1. Vẽ Đèn Phát Sáng dưới gốc cây (Hào quang)
+            ctx.beginPath();
+            const glowRadius = 100 + Math.sin(timeElapsed * 0.003) * 15; 
+            const gradient = ctx.createRadialGradient(centerX, baseY, 0, centerX, baseY, glowRadius);
+            gradient.addColorStop(0, 'rgba(255, 255, 255, 1)'); 
+            gradient.addColorStop(0.5, `${treeColor.replace('rgb', 'rgba').replace(')', ', 0.5)')}`);
+            gradient.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.fillStyle = gradient;
+            ctx.arc(centerX, baseY, glowRadius, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // 2. Vẽ các Hạt điểm ảnh (Hoạt hình xây dựng 3D từ dưới lên)
+            ctx.shadowBlur = 10; 
+            ctx.shadowColor = treeColor;
+            
+            particles.forEach(p => {
+                
+                if (p.initialY <= progress * treeHeight) {
+                    
+                    const dynamicAngle = p.angle + timeElapsed * 0.002; 
+                    
+                    const x = centerX + p.initialR * Math.cos(dynamicAngle);
+                    const y = baseY - p.initialY; // Cây mọc lên từ BaseY
+                    
+                    ctx.fillStyle = treeColor; 
+                    
+                    ctx.beginPath();
+                    ctx.arc(x, y, p.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            });
+            
+            ctx.shadowBlur = 0; 
+
+            // 3. Vẽ ngôi sao (Xuất hiện sau khi cây vẽ xong và có độ trễ)
+            if (timeElapsed >= starAppearTime) {
+                const starY = baseY - treeHeight; 
+                ctx.shadowBlur = 40;
+                ctx.shadowColor = 'yellow';
+                ctx.fillStyle = 'yellow';
+                
+                ctx.beginPath();
+                // Vẽ ngôi sao 5 cánh 
+                ctx.moveTo(centerX, starY - 25); 
+                ctx.lineTo(centerX + 10, starY - 10);
+                ctx.lineTo(centerX + 25, starY - 10);
+                ctx.lineTo(centerX + 15, starY);
+                ctx.lineTo(centerX + 20, starY + 15);
+                ctx.lineTo(centerX, starY + 5);
+                ctx.lineTo(centerX - 20, starY + 15);
+                ctx.lineTo(centerX - 15, starY);
+                ctx.lineTo(centerX - 25, starY - 10);
+                ctx.lineTo(centerX - 10, starY - 10);
+                ctx.closePath();
+                ctx.fill();
+            }
+        }
+
+        // --- Vòng lặp Hoạt hình Chính ---
+        let startTime = null;
+
+        function animate(timestamp) {
+            if (!startTime) {
+                startTime = timestamp;
+            }
+            const timeElapsed = timestamp - startTime;
+
+            ctx.clearRect(0, 0, width, height); 
+            
+            updateSnow();
+            drawSnow();          
+            drawChristmasTree(timeElapsed);
+
+            requestAnimationFrame(animate);
+        }
+
+        animate(0);
+    </script>
+</body>
+</html>
